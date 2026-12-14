@@ -1,0 +1,17 @@
+load("@rules_cc//cc:defs.bzl", "cc_library", "cc_test")
+
+cc_library(
+    name = "sensor",
+    srcs = ["sensor.cc"],
+    hdrs = ["sensor.h"],
+    visibility = ["//visibility:public"],
+)
+
+cc_test(
+    name = "sensor_test",
+    srcs = ["sensor_test.cc"],
+    deps = [
+        ":sensor",
+        "@googletest//:gtest_main",
+    ],
+)

@@ -1,0 +1,18 @@
+# Keep the C++ toolchain resolution modern and hermetic-ish.
+common --enable_bzlmod
+build --incompatible_strict_action_env
+
+# C++ standard for every target in this workspace.
+build --cxxopt=-std=c++20
+build --host_cxxopt=-std=c++20
+
+# Warnings matter on an ECU.
+build --copt=-Wall
+build --copt=-Wextra
+
+# Readable test output.
+test --test_output=errors
+test --test_summary=terse
+
+# Nicer local caching.
+build --disk_cache=~/.cache/bazel-disk/mini-ecu-platform

@@ -1,0 +1,12 @@
+load("@rules_cc//cc:defs.bzl", "cc_test")
+
+# Integration-level checks that exercise the sensor the way the app uses it,
+# kept apart from the unit tests that live next to the library.
+cc_test(
+    name = "sweep_test",
+    srcs = ["sweep_test.cc"],
+    deps = [
+        "//sensor",
+        "@googletest//:gtest_main",
+    ],
+)

@@ -1,0 +1,10 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary")
+
+# Small developer tool: prints the sensor transfer function as CSV so the
+# curve can be plotted or diffed between calibrations.
+cc_binary(
+    name = "dump_curve",
+    srcs = ["dump_curve.cc"],
+    visibility = ["//visibility:public"],
+    deps = ["//sensor"],
+)
