@@ -1,0 +1,109 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+# A newer push to the same ref makes an in-flight run pointless.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: test (x86_64)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: bazel-contrib/setup-bazel@0.19.2
+        with:
+          # Reuse the Bazel binary named in .bazelversion.
+          bazelisk-cache: true
+          # Turn on --disk_cache and archive it between runs, keyed per job so
+          # the host and cross builds do not evict each other.
+          disk-cache: ${{ github.workflow }}-test-x86_64
+          # Share downloaded modules (zig SDK, googletest) across workflows.
+          repository-cache: true
+          external-cache: true
+          # Pull requests read the caches but do not write them, so a PR cannot
+          # poison the cache on main.
+          cache-save: ${{ github.event_name != 'pull_request' }}
+
+      - name: bazel test //...
+        env:
+          BUILDBUDDY_API_KEY: ${{ secrets.BUILDBUDDY_API_KEY }}
+        run: |
+          # Forked pull requests get no secrets. Rather than talk to the remote
+          # cache unauthenticated, fall back to the disk cache alone.
+          remote=()
+          if [ -n "${BUILDBUDDY_API_KEY}" ]; then
+            remote=(
+              --config=buildbuddy
+              --remote_header=x-buildbuddy-api-key="${BUILDBUDDY_API_KEY}"
+              --build_metadata=ROLE=CI
+            )
+          else
+            echo "::notice::BUILDBUDDY_API_KEY not set; using the disk cache only"
+          fi
+          bazel test "${remote[@]}" //...
+
+      - name: Upload test logs
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-logs-x86_64
+          path: bazel-testlogs/**/test.log
+          if-no-files-found: ignore
+
+  build-arm64:
+    name: build (linux/arm64 cross)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: bazel-contrib/setup-bazel@0.19.2
+        with:
+          bazelisk-cache: true
+          disk-cache: ${{ github.workflow }}-build-arm64
+          repository-cache: true
+          external-cache: true
+          cache-save: ${{ github.event_name != 'pull_request' }}
+
+      - name: bazel build --config=arm64 //...
+        env:
+          BUILDBUDDY_API_KEY: ${{ secrets.BUILDBUDDY_API_KEY }}
+        run: |
+          remote=()
+          if [ -n "${BUILDBUDDY_API_KEY}" ]; then
+            remote=(
+              --config=buildbuddy
+              --remote_header=x-buildbuddy-api-key="${BUILDBUDDY_API_KEY}"
+              --build_metadata=ROLE=CI
+            )
+          else
+            echo "::notice::BUILDBUDDY_API_KEY not set; using the disk cache only"
+          fi
+          bazel build --config=arm64 "${remote[@]}" //...
+
+      - name: Confirm the binary is aarch64
+        run: |
+          bin="$(bazel cquery --config=arm64 //app:main --output=files 2>/dev/null | tail -1)"
+          file "${bin}"
+          # Fail loudly if the cross-compile silently fell back to the host.
+          if ! file "${bin}" | grep -q 'ARM aarch64'; then
+            echo "::error::expected an ARM aarch64 ELF, got the above"
+            exit 1
+          fi
+
+      - name: Upload arm64 binary
+        uses: actions/upload-artifact@v7
+        with:
+          name: app-main-linux-arm64
+          path: bazel-bin/app/main
+          if-no-files-found: error

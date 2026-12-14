@@ -14,8 +14,11 @@ build --copt=-Wextra
 test --test_output=errors
 test --test_summary=terse
 
-# Nicer local caching.
-build --disk_cache=~/.cache/bazel-disk/mini-ecu-platform
+# Disk cache is deliberately NOT set here. In CI, bazel-contrib/setup-bazel
+# owns --disk_cache so it can archive that directory between runs; a value in
+# this workspace rc would point the build somewhere the action does not cache.
+# For a local disk cache, put it in .bazelrc.local (gitignored), e.g.
+#   build --disk_cache=~/.cache/bazel-disk/mini-ecu-platform
 
 # --- hermetic_cc_toolchain (zig cc) ---------------------------------------
 # Zig needs its cache directory mounted into the sandbox; the path differs per
@@ -36,3 +39,24 @@ build:arm64 --platforms=@zig_sdk//platform:linux_arm64
 build:arm64-static --config=arm64
 build:arm64-static --extra_toolchains=@zig_sdk//toolchain:linux_arm64_musl
 build:arm64-static --features=fully_static_link
+
+# --- remote cache (BuildBuddy) --------------------------------------------
+# Free tier at https://app.buildbuddy.io. The API key is NOT stored here: pass
+# it at invocation time, so this config is safe to commit.
+#   bazel build --config=buildbuddy \
+#     --remote_header=x-buildbuddy-api-key=$BUILDBUDDY_API_KEY //...
+build:buildbuddy --bes_backend=grpcs://remote.buildbuddy.io
+build:buildbuddy --bes_results_url=https://app.buildbuddy.io/invocation/
+build:buildbuddy --remote_cache=grpcs://remote.buildbuddy.io
+build:buildbuddy --remote_timeout=10m
+build:buildbuddy --remote_cache_compression
+build:buildbuddy --experimental_remote_cache_compression_threshold=100
+build:buildbuddy --nolegacy_important_outputs
+
+# Read-only remote cache, for untrusted contexts such as forked pull requests
+# where the API key secret is not available to write with.
+build:buildbuddy-readonly --config=buildbuddy
+build:buildbuddy-readonly --noremote_upload_local_results
+
+# Developer-local overrides (disk cache, API keys). Not committed.
+try-import %workspace%/.bazelrc.local
