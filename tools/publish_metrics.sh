@@ -27,8 +27,47 @@ REPO_ROOT="$(git rev-parse --show-toplevel)"
 WORK="$(mktemp -d)"
 trap 'rm -rf "${WORK}"' EXIT
 
-git -C "${REPO_ROOT}" worktree add --force "${WORK}" "${BRANCH}" 2>/dev/null \
-  || git -C "${REPO_ROOT}" worktree add --force --orphan -b "${BRANCH}" "${WORK}"
+# The remote is authoritative: this branch is machine-generated, and a stale
+# local copy would push a history with other runs' records missing.
+git -C "${REPO_ROOT}" fetch --quiet origin "${BRANCH}" 2>/dev/null || true
+if git -C "${REPO_ROOT}" rev-parse --verify --quiet "refs/remotes/origin/${BRANCH}" >/dev/null; then
+  git -C "${REPO_ROOT}" worktree add --force -B "${BRANCH}" "${WORK}" "origin/${BRANCH}"
+elif git -C "${REPO_ROOT}" rev-parse --verify --quiet "refs/heads/${BRANCH}" >/dev/null; then
+  git -C "${REPO_ROOT}" worktree add --force "${WORK}" "${BRANCH}"
+else
+  git -C "${REPO_ROOT}" worktree add --force --orphan -b "${BRANCH}" "${WORK}"
+fi
+
+# This branch carries no app, so a Vercel project whose root directory is
+# `dashboard` fails on it with "The specified Root Directory does not exist".
+# Vercel reads vercel.json from the commit it is about to deploy, so shipping
+# this file on the branch is what stops the deployment being attempted at all.
+cat > "${WORK}/vercel.json" <<JSON
+{
+  "\$schema": "https://openapi.vercel.sh/vercel.json",
+  "git": {
+    "deploymentEnabled": {
+      "${BRANCH}": false
+    }
+  }
+}
+JSON
+
+cat > "${WORK}/README.md" <<MARKDOWN
+# ${BRANCH}
+
+Machine-generated. Do not edit by hand, and do not merge into \`main\`.
+
+Written by [\`tools/publish_metrics.sh\`](../../blob/main/tools/publish_metrics.sh)
+from CI, one record per Bazel invocation:
+
+- \`data/<started_ms>-<job>.json\` — one file per invocation
+- \`history.jsonl\` — all records, oldest first, rebuilt from \`data/\`
+- \`vercel.json\` — disables Vercel deployments for this branch
+
+The dashboard reads \`history.jsonl\` over HTTP. See
+[\`docs/ci.md\`](../../blob/main/docs/ci.md).
+MARKDOWN
 
 mkdir -p "${WORK}/data"
 for input in "${INPUTS[@]}"; do

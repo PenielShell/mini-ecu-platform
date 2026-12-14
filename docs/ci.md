@@ -57,7 +57,21 @@ history.jsonl                  rebuilt from data/, oldest first
 
 An orphan branch keeps this churn out of `main`'s history. One job pushes, after
 both builds, so there is never a concurrent write. Run it locally with `PUSH=0`
-to commit to the local branch without touching the remote.
+to commit to the local branch without touching the remote; the script fetches
+and resets to `origin/<branch>` first, because the remote is authoritative and a
+stale local copy would push a history with other runs' records missing.
+
+The branch also carries a `vercel.json` that the script writes:
+
+```json
+{ "git": { "deploymentEnabled": { "build-metrics": false } } }
+```
+
+Without it, a Vercel project whose Root Directory is `dashboard` tries to build
+every push to this branch and fails with *"The specified Root Directory
+'dashboard' does not exist"* — correctly, since the branch holds data and no
+app. Vercel reads `vercel.json` from the commit it is about to deploy, so having
+it on the branch is what prevents the attempt.
 
 The [dashboard](../dashboard/) reads `history.jsonl`.
 
