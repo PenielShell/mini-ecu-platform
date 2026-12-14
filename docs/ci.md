@@ -68,40 +68,59 @@ the same fallback rather than opening an unauthenticated connection.
 `--config=buildbuddy-readonly` adds `--noremote_upload_local_results` for
 contexts that should read the cache but not write to it.
 
+### Where the key lives
+
+| Place | Purpose |
+|---|---|
+| `.env` (gitignored) | Local builds and `tools/cache_benchmark.sh`, which reads it automatically |
+| GitHub repository secret `BUILDBUDDY_API_KEY` | CI. Setting `.env` does **not** configure CI |
+| `.env.example` (committed) | Documents the variable name, never a value |
+
+Never let the key reach stdout. Note that `${BUILDBUDDY_API_KEY:-fallback}`
+expands to the *value* when the variable is set, so it is not safe in a status
+message; test it with `[ -n "${BUILDBUDDY_API_KEY:-}" ]` instead.
+
 ## Measured: clean vs cached
 
 Measured locally on 2026-12-14 (Mac15,6, 11 cores, macOS 26.6.2, Bazel 9.3.3)
 over all of `//...`. CI numbers will differ — a GitHub runner has fewer cores
-and must also fetch the caches over the network — but the shape holds.
+and fetches caches over a different network path — but the shape holds.
 
 ### Host build (`bazel build //...`)
 
-| build | wall time | actions |
-|---|---|---|
-| clean (cold caches) | 37.3s | 69 processes: 38 internal, 31 darwin-sandbox |
-| cached (warm caches) | 19.8s | 69 processes: 31 disk cache hit, 38 internal |
-| **speedup** | **1.9x** | |
+| build | wall time | vs clean | actions |
+|---|---|---|---|
+| clean (all caches cold) | 43.5s | 1.0x | 69 processes: 38 internal, 31 darwin-sandbox |
+| disk cache warm | 20.1s | 2.2x | 69 processes: 31 disk cache hit, 38 internal |
+| remote cache (BuildBuddy, disk cache off) | 23.4s | 1.9x | 69 processes: 31 remote cache hit, 38 internal |
 
 ### Cross build (`bazel build --config=arm64 //...`)
 
-| build | wall time | actions |
-|---|---|---|
-| clean (cold caches) | 40.2s | 59 processes: 31 internal, 28 darwin-sandbox |
-| cached (warm caches) | 19.7s | 59 processes: 28 disk cache hit, 31 internal |
-| **speedup** | **2.0x** | |
+| build | wall time | vs clean | actions |
+|---|---|---|---|
+| clean (all caches cold) | 39.2s | 1.0x | 59 processes: 31 internal, 28 darwin-sandbox |
+| disk cache warm | 19.3s | 2.0x | 59 processes: 28 disk cache hit, 31 internal |
+| remote cache (BuildBuddy, disk cache off) | 22.2s | 1.8x | 59 processes: 28 remote cache hit, 31 internal |
 
-Read the action column, not just the clock: every action that actually executed
-on the clean run (31 sandboxed, and 28 for the cross build) came back as a disk
-cache hit on the second run — a 100% hit rate. The `internal` actions are
+Read the action column, not just the clock. Every action that actually executed
+on the clean run came back as a hit on the warm runs — `31 darwin-sandbox`
+becomes `31 disk cache hit`, then `31 remote cache hit` when the disk cache is
+switched off. That is a 100% hit rate on both layers. The `internal` actions are
 symlink and runfiles bookkeeping that Bazel never caches.
 
-So why only ~2x? Because roughly 20s of each run is floor, not compiling:
-`bazel clean --expunge` discards the output base, so both runs pay for a server
-restart, module resolution, re-extracting the zig SDK and `@rules_python`, and
-re-analysing the graph. A remote cache does not remove that floor either —
+The remote cache is slightly *slower* than the disk cache (23.4s vs 20.1s),
+which is expected: a remote hit is a network round trip plus a download, a disk
+hit is a local copy. Remote caching is not there to beat the local disk, it is
+there so a fresh CI runner, or a colleague who has never built the tree, starts
+from someone else's work instead of from nothing.
+
+So why only ~2x overall? Roughly 20s of every run is floor, not compiling.
+`bazel clean --expunge` discards the output base, so all three phases pay for a
+server restart, module resolution, re-extracting the zig SDK and
+`@rules_python`, and re-analysing the graph. Caching cannot remove that floor —
 which is the honest answer to "how much will BuildBuddy save us" on a tree this
-small. The caches earn their keep on a bigger graph, on slower runner
-hardware, and on the zig SDK download, which dominates a truly cold run.
+small. The caches earn their keep on a bigger graph, on slower runner hardware,
+and on the ~45 MB zig SDK download that dominates a truly cold run.
 
 Reproduce with:
 

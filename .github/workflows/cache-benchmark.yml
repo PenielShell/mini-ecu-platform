@@ -38,35 +38,10 @@ jobs:
         with:
           bazelisk-cache: true
 
-      - name: Benchmark disk cache
+      # The script measures all three layers: cold, disk-warm, and (when the
+      # key is present) remote-warm with the disk cache switched off. It writes
+      # a table to the job summary.
+      - name: Benchmark caches
         env:
           CONFIG: ${{ matrix.config }}
         run: tools/cache_benchmark.sh ${{ inputs.targets || '//...' }}
-
-      - name: Benchmark remote cache
-        if: ${{ env.BUILDBUDDY_API_KEY != '' }}
-        env:
-          CONFIG: ${{ matrix.config }}
-        run: |
-          remote=(
-            --config=buildbuddy
-            --remote_header=x-buildbuddy-api-key="${BUILDBUDDY_API_KEY}"
-          )
-          cfg=()
-          [ -n "${CONFIG}" ] && cfg=(--config="${CONFIG}")
-
-          # Populate the remote cache, then measure a build that can only hit
-          # it: no disk cache, no output base, no local action cache.
-          bazel clean --expunge >/dev/null
-          bazel build "${cfg[@]}" "${remote[@]}" //... >/dev/null
-
-          bazel clean --expunge >/dev/null
-          start=$(python3 -c 'import time; print(time.time())')
-          bazel build "${cfg[@]}" "${remote[@]}" //... 2>&1 | tail -5
-          finish=$(python3 -c 'import time; print(time.time())')
-          elapsed=$(python3 -c "print(f'{${finish} - ${start}:.1f}')")
-
-          {
-            printf '### Remote cache (BuildBuddy)%s\n\n' "${CONFIG:+ — config: $CONFIG}"
-            printf 'Cold output base, warm remote cache: **%ss**\n\n' "${elapsed}"
-          } >>"${GITHUB_STEP_SUMMARY}"
