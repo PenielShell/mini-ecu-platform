@@ -1,0 +1,110 @@
+{
+  "invocation_id": "91067b1e-4624-40d6-bb98-5d2c37dabf13",
+  "command": "test",
+  "bazel_version": "9.3.3",
+  "started_ms": 1797241451831,
+  "finished_ms": 1797241461545,
+  "success": true,
+  "exit_code": "SUCCESS",
+  "configs": [
+    "buildbuddy"
+  ],
+  "wall_time_ms": 9708,
+  "cpu_time_ms": 9520,
+  "analysis_phase_ms": 754,
+  "execution_phase_ms": 9010,
+  "critical_path_s": 5.277442209,
+  "actions_executed": 74,
+  "action_cache_hits": 0,
+  "action_cache_misses": 74,
+  "runners": {
+    "total": 74,
+    "disk cache hit": 2,
+    "internal": 42,
+    "processwrapper-sandbox": 32
+  },
+  "tests": [
+    {
+      "label": "//sensor:sensor_test",
+      "status": "PASSED",
+      "duration_ms": 29,
+      "run_count": 1,
+      "cached_runs": 0,
+      "attempts": 1
+    },
+    {
+      "label": "//tests:app_integration_test",
+      "status": "PASSED",
+      "duration_ms": 482,
+      "run_count": 1,
+      "cached_runs": 0,
+      "attempts": 1
+    },
+    {
+      "label": "//tests:build_metrics_test",
+      "status": "PASSED",
+      "duration_ms": 432,
+      "run_count": 1,
+      "cached_runs": 1,
+      "attempts": 1
+    },
+    {
+      "label": "//tests:sweep_test",
+      "status": "PASSED",
+      "duration_ms": 27,
+      "run_count": 1,
+      "cached_runs": 0,
+      "attempts": 1
+    }
+  ],
+  "tests_total": 4,
+  "tests_passed": 4,
+  "tests_failed": 0,
+  "test_duration_ms": 970,
+  "cache_hits": 2,
+  "cacheable_actions": 34,
+  "cache_hit_rate": 0.0588,
+  "elapsed_ms": 9714,
+  "profile": {
+    "bazel_version": "release 9.3.3",
+    "build_id": "91067b1e-4624-40d6-bb98-5d2c37dabf13",
+    "date": "2026-12-14T09:44:11.842Z",
+    "phases_ms": {
+      "Launch Blaze": 11.0,
+      "Initialize command": 421.7,
+      "Evaluate target patterns": 169.3,
+      "Load, analyze dependencies and build artifacts": 9112.1,
+      "Complete build": 0.0
+    },
+    "critical_path": [
+      {
+        "name": "action 'Compiling googletest/src/gtest.cc'",
+        "duration_ms": 4553.0
+      },
+      {
+        "name": "action 'Testing //tests:sweep_test'",
+        "duration_ms": 390.5
+      },
+      {
+        "name": "action 'Linking external/googletest+/libgtest.so'",
+        "duration_ms": 215.6
+      },
+      {
+        "name": "action 'Linking tests/sweep_test'",
+        "duration_ms": 116.7
+      },
+      {
+        "name": "action 'SolibSymlink _solib_k8/libexternal_Sgoogletest+_Slibgtest.so'",
+        "duration_ms": 1.1
+      },
+      {
+        "name": "runfiles for //tests:sweep_test",
+        "duration_ms": 0.5
+      }
+    ]
+  },
+  "commit": "0aa749c6458f9ac94b1cae97fe4ad337b8316e6c",
+  "branch": "main",
+  "run_id": "49257234047",
+  "job": "test-x86_64"
+}
