@@ -1,12 +1,28 @@
 load("@rules_cc//cc:defs.bzl", "cc_test")
+load("@rules_python//python:defs.bzl", "py_test")
 
 # Integration-level checks that exercise the sensor the way the app uses it,
 # kept apart from the unit tests that live next to the library.
 cc_test(
     name = "sweep_test",
     srcs = ["sweep_test.cc"],
+    size = "small",
     deps = [
         "//sensor",
         "@googletest//:gtest_main",
     ],
+)
+
+# End-to-end test: runs the real //app:main binary on a sample input file and
+# checks its stdout. The binary arrives through `data`, so Bazel builds it and
+# stages it in the test's runfiles.
+py_test(
+    name = "app_integration_test",
+    srcs = ["app_integration_test.py"],
+    size = "small",
+    data = [
+        "//app:main",
+        "//tests/testdata:samples",
+    ],
+    deps = ["@rules_python//python/runfiles"],
 )

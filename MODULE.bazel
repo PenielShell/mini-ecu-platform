@@ -7,3 +7,24 @@ module(
 
 bazel_dep(name = "rules_cc", version = "0.2.30")
 bazel_dep(name = "googletest", version = "1.18.0.bcr.1", dev_dependency = True)
+bazel_dep(name = "rules_python", version = "2.5.2", dev_dependency = True)
+
+# Hermetic interpreter, so the integration test does not depend on whatever
+# python3 happens to be on the host.
+python = use_extension(
+    "@rules_python//python/extensions:python.bzl",
+    "python",
+    dev_dependency = True,
+)
+python.toolchain(
+    is_default = True,
+    python_version = "3.12",
+)
+
+# Require explicit __init__.py files instead of the deprecated implicit ones.
+rules_python_config = use_extension(
+    "@rules_python//python/extensions:config.bzl",
+    "config",
+    dev_dependency = True,
+)
+rules_python_config.explicit_init_py(default = True)

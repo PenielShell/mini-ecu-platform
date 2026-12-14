@@ -1,0 +1,5 @@
+filegroup(
+    name = "samples",
+    srcs = ["samples.txt"],
+    visibility = ["//tests:__pkg__"],
+)

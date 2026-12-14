@@ -1,0 +1,12 @@
+# Sample raw ADC counts from a coolant sensor log.
+# One 12-bit count per line; blank lines and '#' comments are ignored.
+
+0        # pinned low: short to ground
+17       # first count above the lower guard band
+512
+1024
+2048     # mid scale
+3072
+
+4078     # last count below the upper guard band
+4095     # pinned high: short to supply
