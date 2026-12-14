@@ -51,7 +51,42 @@ jobs:
           else
             echo "::notice::BUILDBUDDY_API_KEY not set; using the disk cache only"
           fi
-          bazel test "${remote[@]}" //...
+          bazel test "${remote[@]}" \
+            --build_event_json_file=bep.json \
+            --profile=profile.json.gz \
+            //...
+
+      # Runs even when the build fails: a failed run is exactly the one whose
+      # metrics you want.
+      - name: Extract metrics
+        if: always()
+        env:
+          BUILDBUDDY_API_KEY: ${{ secrets.BUILDBUDDY_API_KEY }}
+        run: |
+          python3 tools/build_metrics.py \
+            --bep bep.json \
+            --profile profile.json.gz \
+            --out metrics.json \
+            --redact-bep bep.redacted.json \
+            --commit "${GITHUB_SHA}" \
+            --branch "${GITHUB_REF_NAME}" \
+            --run-id "${GITHUB_RUN_ID}" \
+            --job test-x86_64
+          # bep.json holds the raw command line, API key and all. Only the
+          # redacted copy may be uploaded.
+          rm -f bep.json
+          mv bep.redacted.json bep.json
+
+      - name: Upload build artifacts
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: build-metrics-test-x86_64
+          path: |
+            bep.json
+            profile.json.gz
+            metrics.json
+          if-no-files-found: warn
 
       - name: Upload test logs
         if: failure()
@@ -89,7 +124,10 @@ jobs:
           else
             echo "::notice::BUILDBUDDY_API_KEY not set; using the disk cache only"
           fi
-          bazel build --config=arm64 "${remote[@]}" //...
+          bazel build --config=arm64 "${remote[@]}" \
+            --build_event_json_file=bep.json \
+            --profile=profile.json.gz \
+            //...
 
       - name: Confirm the binary is aarch64
         run: |
@@ -101,9 +139,70 @@ jobs:
             exit 1
           fi
 
+      - name: Extract metrics
+        if: always()
+        env:
+          BUILDBUDDY_API_KEY: ${{ secrets.BUILDBUDDY_API_KEY }}
+        run: |
+          python3 tools/build_metrics.py \
+            --bep bep.json \
+            --profile profile.json.gz \
+            --out metrics.json \
+            --redact-bep bep.redacted.json \
+            --commit "${GITHUB_SHA}" \
+            --branch "${GITHUB_REF_NAME}" \
+            --run-id "${GITHUB_RUN_ID}" \
+            --job build-arm64
+          rm -f bep.json
+          mv bep.redacted.json bep.json
+
+      - name: Upload build artifacts
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: build-metrics-build-arm64
+          path: |
+            bep.json
+            profile.json.gz
+            metrics.json
+          if-no-files-found: warn
+
       - name: Upload arm64 binary
         uses: actions/upload-artifact@v7
         with:
           name: app-main-linux-arm64
           path: bazel-bin/app/main
           if-no-files-found: error
+
+  # Appends this run's records to the orphan `build-metrics` branch, which the
+  # dashboard reads. One job, after both builds, so there is never a concurrent
+  # push to that branch.
+  publish-metrics:
+    name: publish metrics
+    needs: [test, build-arm64]
+    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && always() }}
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: build-metrics-*
+          path: artifacts
+
+      - name: Publish to the build-metrics branch
+        env:
+          GIT_AUTHOR_NAME: github-actions[bot]
+          GIT_AUTHOR_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+        run: |
+          shopt -s nullglob
+          records=(artifacts/*/metrics.json)
+          if [ ${#records[@]} -eq 0 ]; then
+            echo "::warning::no metrics.json in any artifact; nothing to publish"
+            exit 0
+          fi
+          tools/publish_metrics.sh "${records[@]}"

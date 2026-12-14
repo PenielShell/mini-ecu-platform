@@ -26,3 +26,11 @@ py_test(
     ],
     deps = ["@rules_python//python/runfiles"],
 )
+
+# Unit tests for the metrics parser. Fixtures are trimmed real BEP events.
+py_test(
+    name = "build_metrics_test",
+    srcs = ["build_metrics_test.py"],
+    size = "small",
+    deps = ["//tools:build_metrics"],
+)

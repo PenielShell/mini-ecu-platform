@@ -6,3 +6,8 @@
 .env
 .env.*
 !.env.example
+
+# Dashboard build output (dashboard/.gitignore covers the rest)
+dashboard/node_modules/
+dashboard/.next/
+dashboard/.vercel

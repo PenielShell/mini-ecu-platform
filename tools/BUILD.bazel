@@ -1,3 +1,4 @@
+load("@rules_python//python:defs.bzl", "py_library")
 load("@rules_cc//cc:defs.bzl", "cc_binary")
 
 # Small developer tool: prints the sensor transfer function as CSV so the
@@ -7,4 +8,15 @@ cc_binary(
     srcs = ["dump_curve.cc"],
     visibility = ["//visibility:public"],
     deps = ["//sensor"],
+)
+
+# Importable as `from tools import build_metrics`. The empty __init__.py is
+# explicit because MODULE.bazel sets explicit_init_py.
+py_library(
+    name = "build_metrics",
+    srcs = [
+        "__init__.py",
+        "build_metrics.py",
+    ],
+    visibility = ["//tests:__pkg__"],
 )

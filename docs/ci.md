@@ -7,6 +7,60 @@ Two workflows:
 | [`ci.yml`](../.github/workflows/ci.yml) | push to `main`, PRs, manual | `bazel test //...` on x86_64, and `bazel build --config=arm64 //...` |
 | [`cache-benchmark.yml`](../.github/workflows/cache-benchmark.yml) | manual, weekly Monday 06:00 UTC | Measures a clean build against a cache-warm one |
 
+## Build metrics
+
+Both build jobs pass `--build_event_json_file=bep.json --profile=profile.json.gz`
+and upload all three files as the `build-metrics-<job>` artifact:
+
+| File | What it is |
+|---|---|
+| `bep.json` | Build Event Protocol stream, **redacted** (see below) |
+| `profile.json.gz` | Chrome-trace profile, openable in `chrome://tracing` or Perfetto |
+| `metrics.json` | The extracted record, produced by `tools/build_metrics.py` |
+
+[`tools/build_metrics.py`](../tools/build_metrics.py) reduces the BEP and profile
+to one flat record: build time (elapsed, wall, analysis and execution phases,
+critical path), per-test durations and pass/fail, and cache hits broken out by
+runner. It is covered by `//tests:build_metrics_test`.
+
+### A raw BEP leaks your API key
+
+A BEP stream embeds the full command line, so `--remote_header=x-buildbuddy-api-key=...`
+lands in it verbatim — five times over, across the `started`,
+`unstructuredCommandLine`, `optionsParsed` and `structuredCommandLine` events.
+Uploading a raw BEP as a workflow artifact therefore publishes that key to
+anyone who can download artifacts.
+
+So CI never uploads the raw file. `--redact-bep` writes a scrubbed copy, which
+replaces the original before the upload step:
+
+```bash
+python3 tools/build_metrics.py --bep bep.json --redact-bep bep.redacted.json ...
+rm -f bep.json && mv bep.redacted.json bep.json
+```
+
+Redaction works two ways: a regex over `name=value` pairs whose name looks like
+a credential, and a literal scrub of the values of the env vars named by
+`--secret-env` (default `BUILDBUDDY_API_KEY`). The second is the belt to the
+first's braces — it catches a secret whose surrounding text gives no clue.
+
+### Trend history
+
+`publish-metrics` runs after both build jobs on pushes to `main` and appends the
+records to an orphan `build-metrics` branch via
+[`tools/publish_metrics.sh`](../tools/publish_metrics.sh):
+
+```
+data/<started_ms>-<job>.json   one file per invocation
+history.jsonl                  rebuilt from data/, oldest first
+```
+
+An orphan branch keeps this churn out of `main`'s history. One job pushes, after
+both builds, so there is never a concurrent write. Run it locally with `PUSH=0`
+to commit to the local branch without touching the remote.
+
+The [dashboard](../dashboard/) reads `history.jsonl`.
+
 ## Jobs
 
 **`test (x86_64)`** runs the full test suite on `ubuntu-24.04`. Note that on an

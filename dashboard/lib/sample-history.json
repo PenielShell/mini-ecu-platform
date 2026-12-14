@@ -1,0 +1,182 @@
+[
+ {
+  "invocation_id": "845e90f9-da17-430e-93b8-e0f44ad62210",
+  "command": "test",
+  "bazel_version": "9.3.3",
+  "started_ms": 1797238417490,
+  "finished_ms": 1797238438449,
+  "success": true,
+  "exit_code": "SUCCESS",
+  "configs": [
+   "buildbuddy"
+  ],
+  "wall_time_ms": 20175,
+  "cpu_time_ms": 29436,
+  "analysis_phase_ms": 18778,
+  "execution_phase_ms": 19087,
+  "critical_path_s": 0.319175707,
+  "actions_executed": 72,
+  "action_cache_hits": 0,
+  "action_cache_misses": 72,
+  "runners": {
+   "total": 72,
+   "disk cache hit": 35,
+   "internal": 38
+  },
+  "tests": [
+   {
+    "label": "//sensor:sensor_test",
+    "status": "PASSED",
+    "duration_ms": 728,
+    "run_count": 1,
+    "cached_runs": 1,
+    "attempts": 1
+   },
+   {
+    "label": "//tests:app_integration_test",
+    "status": "PASSED",
+    "duration_ms": 724,
+    "run_count": 1,
+    "cached_runs": 1,
+    "attempts": 1
+   },
+   {
+    "label": "//tests:sweep_test",
+    "status": "PASSED",
+    "duration_ms": 77,
+    "run_count": 1,
+    "cached_runs": 1,
+    "attempts": 1
+   }
+  ],
+  "tests_total": 3,
+  "tests_passed": 3,
+  "tests_failed": 0,
+  "test_duration_ms": 1529,
+  "cache_hits": 35,
+  "cacheable_actions": 35,
+  "cache_hit_rate": 1.0,
+  "elapsed_ms": 20959,
+  "job": "local-macos-arm64"
+ },
+ {
+  "invocation_id": "17016cae-aa4a-4f73-86df-479e8c2bdb7c",
+  "command": "test",
+  "bazel_version": "9.3.3",
+  "started_ms": 1797238442666,
+  "finished_ms": 1797238462425,
+  "success": true,
+  "exit_code": "SUCCESS",
+  "configs": [
+   "buildbuddy"
+  ],
+  "wall_time_ms": 19082,
+  "cpu_time_ms": 29258,
+  "analysis_phase_ms": 17652,
+  "execution_phase_ms": 17953,
+  "critical_path_s": 0.291409209,
+  "actions_executed": 72,
+  "action_cache_hits": 0,
+  "action_cache_misses": 72,
+  "runners": {
+   "total": 72,
+   "disk cache hit": 35,
+   "internal": 38
+  },
+  "tests": [
+   {
+    "label": "//sensor:sensor_test",
+    "status": "PASSED",
+    "duration_ms": 728,
+    "run_count": 1,
+    "cached_runs": 1,
+    "attempts": 1
+   },
+   {
+    "label": "//tests:app_integration_test",
+    "status": "PASSED",
+    "duration_ms": 724,
+    "run_count": 1,
+    "cached_runs": 1,
+    "attempts": 1
+   },
+   {
+    "label": "//tests:sweep_test",
+    "status": "PASSED",
+    "duration_ms": 77,
+    "run_count": 1,
+    "cached_runs": 1,
+    "attempts": 1
+   }
+  ],
+  "tests_total": 3,
+  "tests_passed": 3,
+  "tests_failed": 0,
+  "test_duration_ms": 1529,
+  "cache_hits": 35,
+  "cacheable_actions": 35,
+  "cache_hit_rate": 1.0,
+  "elapsed_ms": 19759,
+  "job": "local-macos-arm64"
+ },
+ {
+  "invocation_id": "3cb8460a-fd37-4fa6-ac11-aab2d40fd057",
+  "command": "test",
+  "bazel_version": "9.3.3",
+  "started_ms": 1797238464220,
+  "finished_ms": 1797238467676,
+  "success": false,
+  "exit_code": "TESTS_FAILED",
+  "configs": [
+   "buildbuddy"
+  ],
+  "wall_time_ms": 3419,
+  "cpu_time_ms": 2751,
+  "analysis_phase_ms": 64,
+  "execution_phase_ms": 3242,
+  "critical_path_s": 3.175269292,
+  "actions_executed": 5,
+  "action_cache_hits": 2,
+  "action_cache_misses": 5,
+  "runners": {
+   "total": 5,
+   "internal": 2,
+   "darwin-sandbox": 3
+  },
+  "tests": [
+   {
+    "label": "//sensor:sensor_test",
+    "status": "PASSED",
+    "duration_ms": 728,
+    "run_count": 1,
+    "cached_runs": 1,
+    "attempts": 1
+   },
+   {
+    "label": "//tests:app_integration_test",
+    "status": "PASSED",
+    "duration_ms": 724,
+    "run_count": 1,
+    "cached_runs": 1,
+    "attempts": 1
+   },
+   {
+    "label": "//tests:sweep_test",
+    "status": "FAILED",
+    "duration_ms": 358,
+    "run_count": 1,
+    "cached_runs": 0,
+    "attempts": 1
+   }
+  ],
+  "tests_total": 3,
+  "tests_passed": 2,
+  "tests_failed": 1,
+  "test_duration_ms": 1810,
+  "cache_hits": 0,
+  "cacheable_actions": 3,
+  "cache_hit_rate": 0.0,
+  "elapsed_ms": 3456,
+  "job": "local-macos-arm64"
+ }
+]
