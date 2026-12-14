@@ -63,11 +63,28 @@ The [dashboard](../dashboard/) reads `history.jsonl`.
 
 ## Jobs
 
-**`test (x86_64)`** runs the full test suite on `ubuntu-24.04`. Note that on an
-x86_64 Linux host the registered `linux_amd64_gnu.2.28` zig toolchain matches
-the host platform, so CI compiles with zig while a macOS checkout compiles with
-Apple clang. That is deliberate — it is the same compiler the release artifact
-is built with — but it does mean a macOS-only failure can hide from CI.
+**`test (x86_64)`** runs the full test suite on `ubuntu-24.04`, compiled with the
+runner's own toolchain.
+
+It did not always. `linux_amd64_gnu.2.28` was registered alongside the arm64
+toolchains, and on an x86_64 Linux runner that matches the host target platform,
+so zig silently became the host compiler. Both `cc_test` targets then passed
+their assertions and aborted at gtest's global teardown:
+
+```
+[----------] Global test environment tear-down
+double free or corruption (out)
+```
+
+The same mistake had already broken macOS once, via the `darwin_*` toolchains
+that the README's `@zig_sdk//toolchain/...` wildcard registers. Only the aarch64
+cross toolchains are registered now, so the host compiler is the platform's own
+on every OS — which is also what makes a local macOS result predict a CI result.
+
+Because this bit twice and silently, both jobs now assert their toolchain with
+`bazel aquery` before doing anything else: the host job fails if the compile
+command references `hermetic_cc_toolchain` or `zig_config`, and the cross job
+fails if it does not reference `aarch64-linux`.
 
 **`build (linux/arm64 cross)`** cross-compiles everything for aarch64 and then
 asserts on the result:

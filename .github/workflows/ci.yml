@@ -35,6 +35,21 @@ jobs:
           # poison the cache on main.
           cache-save: ${{ github.event_name != 'pull_request' }}
 
+      # Registering a zig toolchain that matches the host platform silently
+      # makes it the host compiler. That has broken this build twice: on macOS
+      # via darwin_*, and on x86_64 Linux via linux_amd64_*, where the tests
+      # aborted with "double free or corruption (out)" at gtest teardown. Assert
+      # the host compiler is the platform's own, before running anything.
+      - name: Assert the host toolchain is not the zig cross toolchain
+        run: |
+          compiler="$(bazel aquery '//sensor:sensor' --output=text 2>/dev/null \
+            | grep -m1 'Command Line' || true)"
+          echo "host compiler: ${compiler}"
+          if printf '%s' "${compiler}" | grep -q 'hermetic_cc_toolchain\|zig_config'; then
+            echo "::error::the host build is using the zig cross toolchain; it must use the platform toolchain (see register_toolchains in MODULE.bazel)"
+            exit 1
+          fi
+
       - name: bazel test //...
         env:
           BUILDBUDDY_API_KEY: ${{ secrets.BUILDBUDDY_API_KEY }}
@@ -131,6 +146,14 @@ jobs:
 
       - name: Confirm the binary is aarch64
         run: |
+          compiler="$(bazel aquery --config=arm64 '//sensor:sensor' --output=text 2>/dev/null \
+            | grep -m1 'Command Line' || true)"
+          echo "cross compiler: ${compiler}"
+          if ! printf '%s' "${compiler}" | grep -q 'aarch64-linux'; then
+            echo "::error::the cross build is not using an aarch64 zig toolchain"
+            exit 1
+          fi
+
           bin="$(bazel cquery --config=arm64 //app:main --output=files 2>/dev/null | tail -1)"
           file "${bin}"
           # Fail loudly if the cross-compile silently fell back to the host.

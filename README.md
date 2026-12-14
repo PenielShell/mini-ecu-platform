@@ -182,6 +182,13 @@ Two build jobs plus a publisher — see [docs/ci.md](docs/ci.md) for detail.
 - **`build (linux/arm64 cross)`** — `bazel build --config=arm64 //...`, then
   asserts `file` reports `ARM aarch64`. Without that assertion a toolchain
   misconfiguration would silently fall back to a host build and still pass green.
+
+Both build jobs assert which compiler they got, via `bazel aquery`, before doing
+anything else. Registering a zig toolchain that matches the *host* platform
+silently makes it the host compiler, which broke this build twice — on macOS
+through `darwin_*`, and on x86_64 Linux through `linux_amd64_*`, where the C++
+tests passed their assertions and then aborted with `double free or corruption
+(out)` at gtest teardown. Only the aarch64 cross toolchains are registered.
 - **`publish-metrics`** — appends each run's metrics to the orphan
   `build-metrics` branch, which the dashboard reads.
 

@@ -39,19 +39,27 @@ zig_toolchains = use_extension(
 )
 use_repo(zig_toolchains, "zig_sdk")
 
-# Only the Linux-target toolchains are registered, deliberately. The README's
-# "@zig_sdk//toolchain/..." wildcard also registers darwin_*, which would make
-# zig the default for host builds too -- on macOS that produces .dylib files
-# with install names dyld cannot resolve, breaking every cc_test. Registering
-# the Linux targets alone leaves host builds on the platform's own toolchain
-# and still satisfies --platforms=@zig_sdk//platform:linux_*.
+# Only the aarch64 CROSS toolchains are registered, deliberately.
 #
-# glibc 2.28 is the baseline (Debian 10 / Raspberry Pi OS era). The musl
-# toolchains come after, so glibc wins by default; ask for a static musl build
-# with --extra_toolchains=@zig_sdk//toolchain:linux_arm64_musl.
+# Two ways to get this wrong, both found the hard way:
+#  1. The README's "@zig_sdk//toolchain/..." wildcard also registers darwin_*,
+#     which makes zig the default for host builds. On macOS that emits .dylib
+#     files with install names dyld cannot resolve, and every cc_test dies at
+#     startup.
+#  2. Registering linux_amd64_* has the same effect on an x86_64 Linux runner:
+#     it matches the host target platform, so CI compiled the host tests with
+#     zig. The assertions passed and the process then aborted with "double free
+#     or corruption (out)" at gtest's global teardown -- a C++ runtime mismatch,
+#     invisible on macOS because the amd64 entries never matched there.
+#
+# zig's job here is cross-compiling to aarch64, nothing else. Host builds use
+# the platform's own toolchain on every OS, which is also what makes a local
+# macOS result predict a Linux CI result.
+#
+# glibc 2.28 is the baseline (Debian 10 / Raspberry Pi OS era). musl comes
+# after, so glibc wins by default; ask for a static build with
+# --config=arm64-static.
 register_toolchains(
     "@zig_sdk//toolchain:linux_arm64_gnu.2.28",
-    "@zig_sdk//toolchain:linux_amd64_gnu.2.28",
     "@zig_sdk//toolchain:linux_arm64_musl",
-    "@zig_sdk//toolchain:linux_amd64_musl",
 )
