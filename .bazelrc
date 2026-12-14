@@ -16,3 +16,23 @@ test --test_summary=terse
 
 # Nicer local caching.
 build --disk_cache=~/.cache/bazel-disk/mini-ecu-platform
+
+# --- hermetic_cc_toolchain (zig cc) ---------------------------------------
+# Zig needs its cache directory mounted into the sandbox; the path differs per
+# host OS, so select it with platform-specific config.
+common --enable_platform_specific_config
+build:linux --sandbox_add_mount_pair=/home
+build:macos --sandbox_add_mount_pair=/Users
+build:windows --sandbox_add_mount_pair=C:\Users
+
+# Cross-compile for a 64-bit ARM Linux target (Raspberry Pi, most ECU dev
+# boards). The registered zig toolchains satisfy this platform's constraints,
+# so no --extra_toolchains is needed.
+build:arm64 --platforms=@zig_sdk//platform:linux_arm64
+
+# Same target, statically linked against musl. No loader and no libc needed on
+# the target, so the binary runs in a bare arm64 container (or a plain chroot)
+# and does not care which glibc the board ships.
+build:arm64-static --config=arm64
+build:arm64-static --extra_toolchains=@zig_sdk//toolchain:linux_arm64_musl
+build:arm64-static --features=fully_static_link
