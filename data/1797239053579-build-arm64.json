@@ -1,0 +1,70 @@
+{
+  "invocation_id": "b4e10362-711e-4c9a-a11f-ad22900cfb64",
+  "command": "build",
+  "bazel_version": "9.3.3",
+  "started_ms": 1797239053579,
+  "finished_ms": 1797239086320,
+  "success": true,
+  "exit_code": "SUCCESS",
+  "configs": [
+    "arm64",
+    "buildbuddy"
+  ],
+  "wall_time_ms": 31255,
+  "cpu_time_ms": 25640,
+  "analysis_phase_ms": 29033,
+  "execution_phase_ms": 29104,
+  "critical_path_s": 0.219612499,
+  "actions_executed": 70,
+  "action_cache_hits": 0,
+  "action_cache_misses": 70,
+  "runners": {
+    "total": 70,
+    "disk cache hit": 28,
+    "internal": 42
+  },
+  "tests": [],
+  "tests_total": 0,
+  "tests_passed": 0,
+  "tests_failed": 0,
+  "test_duration_ms": 0,
+  "cache_hits": 28,
+  "cacheable_actions": 28,
+  "cache_hit_rate": 1.0,
+  "elapsed_ms": 32741,
+  "profile": {
+    "bazel_version": "release 9.3.3",
+    "build_id": "b4e10362-711e-4c9a-a11f-ad22900cfb64",
+    "date": "2026-12-14T09:04:15.085Z",
+    "phases_ms": {
+      "Launch Blaze": 1505.0,
+      "Extracting Bazel binary": 747.0,
+      "Initialize command": 991.9,
+      "Evaluate target patterns": 736.1,
+      "Load, analyze dependencies and build artifacts": 29506.8,
+      "Complete build": 0.0
+    },
+    "critical_path": [
+      {
+        "name": "action 'Compiling sensor/sensor.cc'",
+        "duration_ms": 107.8
+      },
+      {
+        "name": "action 'Linking app/main'",
+        "duration_ms": 58.2
+      },
+      {
+        "name": "runfiles for //tests:app_integration_test",
+        "duration_ms": 27.5
+      },
+      {
+        "name": "action 'Linking sensor/libsensor.a'",
+        "duration_ms": 26.2
+      }
+    ]
+  },
+  "commit": "cec287b21ba5f38b57957bd9f2802fe0e21bbb5c",
+  "branch": "main",
+  "run_id": "49250240438",
+  "job": "build-arm64"
+}

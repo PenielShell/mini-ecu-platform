@@ -1,0 +1,107 @@
+{
+  "invocation_id": "961f16b0-3e0d-4679-97a9-224b0cba4465",
+  "command": "test",
+  "bazel_version": "9.3.3",
+  "started_ms": 1797239046137,
+  "finished_ms": 1797239088794,
+  "success": false,
+  "exit_code": "TESTS_FAILED",
+  "configs": [
+    "buildbuddy"
+  ],
+  "wall_time_ms": 40141,
+  "cpu_time_ms": 23140,
+  "analysis_phase_ms": 35855,
+  "execution_phase_ms": 38086,
+  "critical_path_s": 1.761171002,
+  "actions_executed": 74,
+  "action_cache_hits": 0,
+  "action_cache_misses": 74,
+  "runners": {
+    "total": 74,
+    "disk cache hit": 30,
+    "internal": 42,
+    "processwrapper-sandbox": 4
+  },
+  "tests": [
+    {
+      "label": "//sensor:sensor_test",
+      "status": "FAILED",
+      "duration_ms": 558,
+      "run_count": 1,
+      "cached_runs": 0,
+      "attempts": 1
+    },
+    {
+      "label": "//tests:app_integration_test",
+      "status": "PASSED",
+      "duration_ms": 575,
+      "run_count": 1,
+      "cached_runs": 1,
+      "attempts": 1
+    },
+    {
+      "label": "//tests:build_metrics_test",
+      "status": "PASSED",
+      "duration_ms": 432,
+      "run_count": 1,
+      "cached_runs": 0,
+      "attempts": 1
+    },
+    {
+      "label": "//tests:sweep_test",
+      "status": "FAILED",
+      "duration_ms": 527,
+      "run_count": 1,
+      "cached_runs": 0,
+      "attempts": 1
+    }
+  ],
+  "tests_total": 4,
+  "tests_passed": 2,
+  "tests_failed": 2,
+  "test_duration_ms": 2092,
+  "cache_hits": 30,
+  "cacheable_actions": 34,
+  "cache_hit_rate": 0.8824,
+  "elapsed_ms": 42657,
+  "profile": {
+    "bazel_version": "release 9.3.3",
+    "build_id": "961f16b0-3e0d-4679-97a9-224b0cba4465",
+    "date": "2026-12-14T09:04:08.688Z",
+    "phases_ms": {
+      "Launch Blaze": 2550.0,
+      "Extracting Bazel binary": 1790.0,
+      "Initialize command": 1010.4,
+      "Evaluate target patterns": 722.2,
+      "Load, analyze dependencies and build artifacts": 38374.3,
+      "Complete build": 0.0
+    },
+    "critical_path": [
+      {
+        "name": "action 'Testing //tests:build_metrics_test'",
+        "duration_ms": 1593.1
+      },
+      {
+        "name": "action 'Creating runfiles tree bazel-out/k8-fastbuild/bin/tests/build_metrics_test.runfiles'",
+        "duration_ms": 118.6
+      },
+      {
+        "name": "action 'Creating source manifest for //tests:build_metrics_test'",
+        "duration_ms": 32.0
+      },
+      {
+        "name": "runfiles for //tests:build_metrics_test",
+        "duration_ms": 15.3
+      },
+      {
+        "name": "action 'Creating symlink tests/_build_metrics_test.venv/bin/python3'",
+        "duration_ms": 2.1
+      }
+    ]
+  },
+  "commit": "cec287b21ba5f38b57957bd9f2802fe0e21bbb5c",
+  "branch": "main",
+  "run_id": "49250240438",
+  "job": "test-x86_64"
+}
